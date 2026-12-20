@@ -23,7 +23,7 @@ https://raw.githubusercontent.com/piwric77/mihomo-boxproxy-config/main/config.ya
 https://raw.githubusercontent.com/piwric77/mihomo-boxproxy-config/main/default_config.yaml
 ```
 
-> 这是公开模板。如使用 `default_config.yaml`，请将 `在此填入订阅链接` 改为自己的 Clash/Mihomo 订阅链接；不要把私人订阅提交到公开仓库。
+> 如使用 `default_config.yaml`，请将 `在此填入订阅链接` 改为自己的 Clash/Mihomo 订阅链接；不要把私人订阅提交到公开仓库。
 
 ## 使用
 
