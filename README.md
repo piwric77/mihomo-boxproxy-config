@@ -11,10 +11,16 @@
 | `config.yaml` | **BoxProxy 订阅管理自动注入节点**（无需手填订阅链接） | [查看](https://github.com/piwric77/mihomo-boxproxy-config/blob/main/config.yaml) · [Raw](https://raw.githubusercontent.com/piwric77/mihomo-boxproxy-config/main/config.yaml) |
 | `default_config.yaml` | **独立模板**（需手动填写 `proxy-providers` 订阅链接） | [查看](https://github.com/piwric77/mihomo-boxproxy-config/blob/main/default_config.yaml) · [Raw](https://raw.githubusercontent.com/piwric77/mihomo-boxproxy-config/main/default_config.yaml) |
 
-`config.yaml` Raw 地址：
+`config.yaml`（自动注入版）Raw 地址：
 
 ```text
 https://raw.githubusercontent.com/piwric77/mihomo-boxproxy-config/main/config.yaml
+```
+
+`default_config.yaml`（手动填订阅版）Raw 地址：
+
+```text
+https://raw.githubusercontent.com/piwric77/mihomo-boxproxy-config/main/default_config.yaml
 ```
 
 > 这是公开模板。如使用 `default_config.yaml`，请将 `在此填入订阅链接` 改为自己的 Clash/Mihomo 订阅链接；不要把私人订阅提交到公开仓库。
