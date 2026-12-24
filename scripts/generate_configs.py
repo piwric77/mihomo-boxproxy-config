@@ -84,9 +84,6 @@ def render_config(mode: str) -> str:
     exclude-type: 'dns'
     exclude-filter: {wrap_regex(other_exclude_inner)}
     empty-fallback: REJECT"""
-
-        ai_exclude_inner = "|".join([EXCLUDE_INFO_INNER, REGION_FILTERS["hk"]])
-        ai_auto_exclude = wrap_regex(ai_exclude_inner)
     else:
         select_base = """  select_base: &select_base
     type: select
@@ -129,8 +126,6 @@ proxy-providers:
     <<: *select_base
     exclude-filter: {wrap_regex(other_exclude_inner)}
     empty-fallback: REJECT"""
-
-        ai_auto_exclude = "*filter_hk"
 
     return f"""{header}
 # 由 scripts/generate_configs.py 自动生成，请勿仅手工修改单份配置。
@@ -288,7 +283,7 @@ proxy-groups:
   - name: 'AI'
     icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/ChatGPT.png'
     <<: *select_base
-    proxies: ['AI-自动选择', '美国', '日本', '新加坡', '台湾', '国外代理', '香港']
+    proxies: ['美国', '日本', '新加坡', '台湾', '国外代理', '香港']
 
   - name: 'Telegram'
     icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Telegram.png'
@@ -339,10 +334,6 @@ proxy-groups:
 
   - name: '自动选择'
     <<: *auto_base
-
-  - name: 'AI-自动选择'
-    <<: *auto_base
-    exclude-filter: {ai_auto_exclude}
 
   - name: '美国-自动选择'
     <<: *auto_base

@@ -183,7 +183,7 @@ proxy-groups:
   - name: 'AI'
     icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/ChatGPT.png'
     <<: *select_base
-    proxies: ['AI-自动选择', '美国', '日本', '新加坡', '台湾', '国外代理', '香港']
+    proxies: ['美国', '日本', '新加坡', '台湾', '国外代理', '香港']
 
   - name: 'Telegram'
     icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Telegram.png'
@@ -238,10 +238,6 @@ proxy-groups:
 
   - name: '自动选择'
     <<: *auto_base
-
-  - name: 'AI-自动选择'
-    <<: *auto_base
-    exclude-filter: *filter_hk
 
   - name: '美国-自动选择'
     <<: *auto_base

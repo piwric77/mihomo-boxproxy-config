@@ -37,7 +37,7 @@ eBPF 的启用与热点流量接管由 BoxProxy 和设备内核决定，YAML 不
 ## 策略与优化
 
 - **自动选线与健康检查**：美国、香港、日本、台湾、新加坡支持手动与隐藏自动选择；检测间隔 300 秒、容差 150 ms、按需测速（`lazy: true`），并启用 `expected-status: 204` 避免误选返回 403/502/302 的异常节点；地区正则覆盖 `HKT`、`HKBN`、`HGC`、`Hinet`、`SoftBank`、`IIJ` 及常见城市/BGP 命名。
-- **AI 独立自动选线**：`AI` 策略组默认使用隐藏的 `AI-自动选择`（自动排除香港节点与信息节点），避免默认走延迟最低的香港出口导致 OpenAI / Claude / Gemini 地区受限；`FCM`、`AI`、`Telegram` 支持直接选择单节点，便于独立指定落地。
+- **AI 默认出口与单节点选择**：`AI` 策略组默认选择 `美国`，避免默认走延迟最低的香港出口导致 OpenAI / Claude / Gemini 地区受限；`FCM`、`AI`、`Telegram` 支持直接选择单节点，便于独立指定落地。
 - **精准国内外分流**：`cn_domain` 直连 + `geolocation-!cn` 优先走代理 + `cn_ip`（解析兜底）直连，既减少常见国外域名的本地 DNS 耗时，也避免未收录进 `geosite:cn` 的小众国内站点误绕代理。
 - **Apple 分流**：改用官方 `apple-cn.mrs` 覆盖国内 CDN、App Store 与 iCloud CN，默认 `DIRECT`（可在 `Apple` 组随时切代理），同时让 Apple Intelligence、Apple TV+ 等海外服务自然走代理。
 - **规则集与移动端优化**：远程规则集统一使用二进制 `.mrs` 格式；`log-level: warning` 降低常驻日志 I/O；`keep-alive-idle/interval: 15` 提升蜂窝网下 FCM/Telegram 长连接稳定性；`lan-allowed-ips` 限制 `allow-lan` 仅对私网/热点网段开放（如在公共 Wi-Fi 使用本地代理端口，建议额外配置 `authentication`）。
