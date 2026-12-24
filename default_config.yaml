@@ -1,12 +1,17 @@
 # BoxProxy / Mihomo：国内外分流、IPv6、热点共享（手动填写订阅链接版）
+# 由 scripts/generate_configs.py 自动生成，请勿仅手工修改单份配置。
 
 _anchors:
-  exclude_info: &exclude_info '(?i)(剩余|到期|过期|流量|订阅|官网|客服|套餐|公告|重置|traffic|expire)'
-  filter_us: &filter_us '(?i)(🇺🇸|美国|美國|洛杉矶|洛杉磯|纽约|紐約|西雅图|西雅圖|圣何塞|旧金山|舊金山|(^|[^a-z])usa?([^a-z]|$)|united\s*states|america)'
-  filter_hk: &filter_hk '(?i)(🇭🇰|香港|(^|[^a-z])hkg?([^a-z]|$)|hong\s*kong)'
-  filter_jp: &filter_jp '(?i)(🇯🇵|日本|东京|東京|大阪|(^|[^a-z])jpn?([^a-z]|$)|japan)'
-  filter_tw: &filter_tw '(?i)(🇹🇼|台湾|台灣|臺灣|台北|臺北|高雄|(^|[^a-z])twn?([^a-z]|$)|taiwan)'
-  filter_sg: &filter_sg '(?i)(🇸🇬|新加坡|狮城|獅城|(^|[^a-z])sgp?([^a-z]|$)|singapore)'
+  exclude_info: &exclude_info '(?i)(剩余|到期|过期|流量|订阅|官网|网址|导航|失联|客服|套餐|公告|重置|返利|邀请|群组|频道|邮箱|维护|通知|说明|traffic|expire|website|reset|renew)'
+  filter_us: &filter_us '(?i)(🇺🇸|美国|美國|洛杉矶|洛杉磯|纽约|紐約|西雅图|西雅圖|圣何塞|旧金山|舊金山|硅谷|芝加哥|达拉斯|凤凰城|俄勒冈|弗吉尼亚|(^|[^a-z])(usa?|usbgp)([^a-z]|$)|united\s*states|america|los\s*angeles|san\s*jose|seattle|new\s*york|chicago|dallas|silicon\s*valley|phoenix|oregon|ashburn)'
+  filter_hk: &filter_hk '(?i)(🇭🇰|香港|(^|[^a-z])(hkg?|hkt|hkbn|hgc|wtt|hkbgp)([^a-z]|$)|hong\s*kong)'
+  filter_jp: &filter_jp '(?i)(🇯🇵|日本|东京|東京|大阪|埼玉|横滨|橫濱|(^|[^a-z])(jpn?|iij|bbtec|jpbgp|jpiij)([^a-z]|$)|japan|tokyo|osaka|softbank)'
+  filter_tw: &filter_tw '(?i)(🇹🇼|台湾|台灣|臺灣|台北|臺北|高雄|台中|臺中|彰化|(^|[^a-z])(twn?|twbgp)([^a-z]|$)|taiwan|taipei|hinet)'
+  filter_sg: &filter_sg '(?i)(🇸🇬|新加坡|狮城|獅城|坡县|坡縣|(^|[^a-z])(sgp?|sgbgp)([^a-z]|$)|singapore)'
+
+  cn_dns: &cn_dns
+    - https://223.5.5.5/dns-query#DIRECT
+    - https://1.12.12.12/dns-query#DIRECT
 
   select_base: &select_base
     type: select
@@ -18,6 +23,7 @@ _anchors:
     type: url-test
     use: ['机场订阅']
     url: 'https://www.gstatic.com/generate_204'
+    expected-status: 204
     interval: 300
     timeout: 5000
     tolerance: 150
@@ -49,6 +55,7 @@ proxy-providers:
     health-check:
       enable: true
       url: https://www.gstatic.com/generate_204
+      expected-status: 204
       interval: 300
       timeout: 5000
       lazy: true
@@ -58,11 +65,22 @@ redir-port: 9797
 tproxy-port: 9898
 allow-lan: true
 bind-address: '*'
+lan-allowed-ips:
+  - 127.0.0.0/8
+  - 10.0.0.0/8
+  - 100.64.0.0/10
+  - 172.16.0.0/12
+  - 192.168.0.0/16
+  - ::1/128
+  - fc00::/7
+  - fe80::/10
 mode: rule
-log-level: info
+log-level: warning
 ipv6: true
 tcp-concurrent: true
 unified-delay: true
+keep-alive-idle: 15
+keep-alive-interval: 15
 find-process-mode: off
 external-controller: 127.0.0.1:9090
 external-ui: ./dashboard
@@ -73,20 +91,12 @@ profile:
 
 tun:
   enable: false
-  device: meta
-  stack: gvisor
-  auto-route: false
-  auto-redirect: false
-  auto-detect-interface: true
-  dns-hijack:
-    - any:53
-    - tcp://any:53
 
 sniffer:
   enable: true
   force-dns-mapping: true
   parse-pure-ip: true
-  override-destination: false
+  override-destination: true
   sniff:
     HTTP:
       ports: [80, 8080-8880]
@@ -97,6 +107,8 @@ sniffer:
   skip-domain:
     - '+.lan'
     - '+.local'
+    - 'Mijia Cloud'
+    - '+.push.apple.com'
 
 dns:
   enable: true
@@ -106,11 +118,15 @@ dns:
   listen: '[::]:1053'
   ipv6: true
   enhanced-mode: fake-ip
+  # 未配置 fake-ip-range6：入站 Fake-IP 仅下发 IPv4（避免部分 BoxProxy ip6tables 绕过 fc00::/7），出站仍支持 IPv6
   fake-ip-range: 198.18.0.1/16
   fake-ip-filter:
-    - '*.lan'
-    - '*.local'
+    - '+.lan'
+    - '+.local'
+    - '+.arpa'
+    - '+.home.arpa'
     - 'localhost'
+    - '+.mshome.net'
     - '+.ntp.org'
     - '+.pool.ntp.org'
     - 'time.*.com'
@@ -125,35 +141,16 @@ dns:
     - '+.stun.*.*'
     - '+.stun.*.*.*'
     - '+.stun.*.*.*.*'
-    - '+.mshome.net'
   default-nameserver:
     - 223.5.5.5
     - 1.12.12.12
-  proxy-server-nameserver:
-    - https://223.5.5.5/dns-query#DIRECT
-    - https://1.12.12.12/dns-query#DIRECT
-  direct-nameserver:
-    - https://223.5.5.5/dns-query#DIRECT
-    - https://1.12.12.12/dns-query#DIRECT
+  proxy-server-nameserver: *cn_dns
+  direct-nameserver: *cn_dns
   nameserver-policy:
-    'rule-set:fcm_domain':
-      - 'https://1.1.1.1/dns-query#FCM'
-      - 'https://8.8.8.8/dns-query#FCM'
-    'rule-set:ai_domain':
-      - 'https://1.1.1.1/dns-query#AI'
-      - 'https://8.8.8.8/dns-query#AI'
-    'rule-set:tg_domain':
-      - 'https://1.1.1.1/dns-query#Telegram'
-      - 'https://8.8.8.8/dns-query#Telegram'
-    'rule-set:google_domain':
-      - 'https://1.1.1.1/dns-query#Google'
-      - 'https://8.8.8.8/dns-query#Google'
-    'rule-set:apple_domain':
-      - 'https://223.5.5.5/dns-query#DIRECT'
-      - 'https://1.12.12.12/dns-query#DIRECT'
-    'rule-set:cn_domain':
-      - https://223.5.5.5/dns-query#DIRECT
-      - https://1.12.12.12/dns-query#DIRECT
+    '+.lan,+.local,+.arpa,+.home.arpa,+.mshome.net':
+      - system
+    '+.ntp.org,+.pool.ntp.org,time.*.com,time.*.gov,time.*.apple.com,ntp.*.com,+.msftconnecttest.com,+.msftncsi.com,captive.apple.com,connectivitycheck.platform.hicloud.com,+.stun.*.*,+.stun.*.*.*,+.stun.*.*.*.*': *cn_dns
+    'rule-set:apple_cn_domain,cn_domain': *cn_dns
   nameserver:
     - 'https://1.1.1.1/dns-query#国外代理'
     - 'https://8.8.8.8/dns-query#国外代理'
@@ -176,25 +173,22 @@ proxy-groups:
   - name: 'Google'
     icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Google_Search.png'
     type: select
-    proxies: ['国外代理', '美国', '香港', '日本', '台湾', '新加坡', '手动选择']
+    proxies: ['国外代理', '自动选择', '美国', '香港', '日本', '台湾', '新加坡', '其他节点', '手动选择']
 
   - name: 'FCM'
     icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Google.png'
     <<: *select_base
     proxies: ['Google', '国外代理', 'DIRECT', '美国', '香港', '日本', '台湾', '新加坡']
-    empty-fallback: REJECT
 
   - name: 'AI'
     icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/ChatGPT.png'
     <<: *select_base
-    proxies: ['国外代理', '美国', '日本', '新加坡', '台湾', '香港']
-    empty-fallback: REJECT
+    proxies: ['AI-自动选择', '美国', '日本', '新加坡', '台湾', '国外代理', '香港']
 
   - name: 'Telegram'
     icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Telegram.png'
     <<: *select_base
     proxies: ['国外代理', '美国', '日本', '新加坡', '台湾', '香港']
-    empty-fallback: REJECT
 
   - name: '去广告'
     icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/AdBlack.png'
@@ -239,11 +233,15 @@ proxy-groups:
   - name: '其他节点'
     icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/World_Map.png'
     <<: *select_base
-    exclude-filter: '(?i)(🇺🇸|美国|美國|洛杉矶|洛杉磯|纽约|紐約|西雅图|西雅圖|圣何塞|旧金山|舊金山|(^|[^a-z])usa?([^a-z]|$)|united\s*states|america|🇭🇰|香港|(^|[^a-z])hkg?([^a-z]|$)|hong\s*kong|🇯🇵|日本|东京|東京|大阪|(^|[^a-z])jpn?([^a-z]|$)|japan|🇹🇼|台湾|台灣|臺灣|台北|臺北|高雄|(^|[^a-z])twn?([^a-z]|$)|taiwan|🇸🇬|新加坡|狮城|獅城|(^|[^a-z])sgp?([^a-z]|$)|singapore)'
+    exclude-filter: '(?i)(🇺🇸|美国|美國|洛杉矶|洛杉磯|纽约|紐約|西雅图|西雅圖|圣何塞|旧金山|舊金山|硅谷|芝加哥|达拉斯|凤凰城|俄勒冈|弗吉尼亚|(^|[^a-z])(usa?|usbgp)([^a-z]|$)|united\s*states|america|los\s*angeles|san\s*jose|seattle|new\s*york|chicago|dallas|silicon\s*valley|phoenix|oregon|ashburn|🇭🇰|香港|(^|[^a-z])(hkg?|hkt|hkbn|hgc|wtt|hkbgp)([^a-z]|$)|hong\s*kong|🇯🇵|日本|东京|東京|大阪|埼玉|横滨|橫濱|(^|[^a-z])(jpn?|iij|bbtec|jpbgp|jpiij)([^a-z]|$)|japan|tokyo|osaka|softbank|🇹🇼|台湾|台灣|臺灣|台北|臺北|高雄|台中|臺中|彰化|(^|[^a-z])(twn?|twbgp)([^a-z]|$)|taiwan|taipei|hinet|🇸🇬|新加坡|狮城|獅城|坡县|坡縣|(^|[^a-z])(sgp?|sgbgp)([^a-z]|$)|singapore)'
     empty-fallback: REJECT
 
   - name: '自动选择'
     <<: *auto_base
+
+  - name: 'AI-自动选择'
+    <<: *auto_base
+    exclude-filter: *filter_hk
 
   - name: '美国-自动选择'
     <<: *auto_base
@@ -266,20 +264,6 @@ proxy-groups:
     filter: *filter_sg
 
 rule-providers:
-  apple_domain:
-    type: inline
-    behavior: domain
-    payload:
-      - '+.apple.com'
-      - '+.apple.com.cn'
-      - '+.applemusic.com'
-      - '+.itunes.com'
-      - '+.mzstatic.com'
-      - '+.icloud.com'
-      - '+.icloud.com.cn'
-      - '+.icloud-content.com'
-      - '+.aaplimg.com'
-      - '+.cdn-apple.com'
   fcm_domain:
     type: inline
     behavior: domain
@@ -307,6 +291,10 @@ rule-providers:
     <<: *mrs_domain
     url: 'https://raw.githubusercontent.com/TG-Twilight/AWAvenue-Ads-Rule/main/Filters/AWAvenue-Ads-Rule-Clash-Only.Ads.mrs'
     path: ./rule_provider/awavenue-ads-only.mrs
+  apple_cn_domain:
+    <<: *mrs_domain
+    url: 'https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/apple-cn.mrs'
+    path: ./rule_provider/apple_cn_domain.mrs
   ai_domain:
     <<: *mrs_domain
     url: 'https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-ai-!cn.mrs'
@@ -327,6 +315,10 @@ rule-providers:
     <<: *mrs_domain
     url: 'https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/cn.mrs'
     path: ./rule_provider/cn_domain.mrs
+  geolocation_not_cn:
+    <<: *mrs_domain
+    url: 'https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/geolocation-!cn.mrs'
+    path: ./rule_provider/geolocation_not_cn.mrs
   cn_ip:
     <<: *mrs_ipcidr
     url: 'https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.mrs'
@@ -352,12 +344,13 @@ rules:
   - IP-CIDR6,ff00::/8,DIRECT,no-resolve
   - RULE-SET,awa_ads,去广告
   - RULE-SET,fcm_domain,FCM
-  - RULE-SET,apple_domain,Apple
+  - RULE-SET,apple_cn_domain,Apple
   - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,google_domain)),REJECT
   - RULE-SET,ai_domain,AI
   - RULE-SET,tg_domain,Telegram
   - RULE-SET,tg_ip,Telegram,no-resolve
   - RULE-SET,google_domain,Google
   - RULE-SET,cn_domain,DIRECT
-  - RULE-SET,cn_ip,DIRECT,no-resolve
+  - RULE-SET,geolocation_not_cn,国外代理
+  - RULE-SET,cn_ip,DIRECT
   - MATCH,国外代理
