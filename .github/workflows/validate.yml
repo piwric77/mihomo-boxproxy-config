@@ -1,0 +1,127 @@
+name: Validate Mihomo Configs
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify generated configs are in sync
+        run: python3 scripts/generate_configs.py --check
+
+      - name: Test region and info regex filters
+        run: |
+          python3 - <<'EOF'
+          import re
+          import sys
+          sys.path.insert(0, "scripts")
+          import generate_configs as gen
+
+          def match(inner, name):
+              return re.search(f"(?i)({inner})", name) is not None
+
+          assert match(gen.EXCLUDE_INFO_INNER, "剩余流量：100GB")
+          assert match(gen.EXCLUDE_INFO_INNER, "官网：example.com")
+          assert not match(gen.EXCLUDE_INFO_INNER, "HKT 家宽 01")
+
+          assert match(gen.REGION_FILTERS["us"], "🇺🇸 Los Angeles 01")
+          assert match(gen.REGION_FILTERS["us"], "USBGP-01")
+          assert match(gen.REGION_FILTERS["us"], "硅谷 02")
+          assert not match(gen.REGION_FILTERS["us"], "Plus 01")
+          assert not match(gen.REGION_FILTERS["us"], "Status 01")
+
+          assert match(gen.REGION_FILTERS["hk"], "HKT 家宽 01")
+          assert match(gen.REGION_FILTERS["hk"], "HKBN 02")
+          assert match(gen.REGION_FILTERS["hk"], "HGC 专线")
+          assert match(gen.REGION_FILTERS["hk"], "香港 01")
+
+          assert match(gen.REGION_FILTERS["jp"], "Tokyo IIJ 01")
+          assert match(gen.REGION_FILTERS["jp"], "SoftBank 02")
+          assert match(gen.REGION_FILTERS["jp"], "日本 01")
+
+          assert match(gen.REGION_FILTERS["tw"], "Hinet 01")
+          assert match(gen.REGION_FILTERS["tw"], "Taipei 02")
+          assert match(gen.REGION_FILTERS["tw"], "台湾 01")
+
+          assert match(gen.REGION_FILTERS["sg"], "新加坡 01")
+          assert match(gen.REGION_FILTERS["sg"], "SGBGP 02")
+          assert match(gen.REGION_FILTERS["sg"], "坡县 03")
+
+          print("All regex assertions passed.")
+          EOF
+
+      - name: Download Mihomo core
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/mihomo-bin
+          gh release download -R MetaCubeX/mihomo \
+            --pattern 'mihomo-linux-amd64-compatible-*.gz' \
+            --dir /tmp/mihomo-bin
+          gzip -d /tmp/mihomo-bin/mihomo-linux-amd64-compatible-*.gz
+          mv /tmp/mihomo-bin/mihomo-linux-amd64-compatible-* /tmp/mihomo-bin/mihomo
+          chmod +x /tmp/mihomo-bin/mihomo
+          /tmp/mihomo-bin/mihomo -v
+
+      - name: Verify and prefetch remote .mrs rule-sets
+        run: |
+          mkdir -p rule_provider
+          python3 - <<'EOF'
+          import re
+          import urllib.request
+          from pathlib import Path
+
+          text = Path("config.yaml").read_text(encoding="utf-8")
+          pairs = re.findall(
+              r"url:\s*'([^']+\.mrs)'\s*\n\s*path:\s*(\./rule_provider/[^\s]+)",
+              text,
+          )
+          assert len(pairs) >= 8, f"Expected >= 8 .mrs rule-sets, found {len(pairs)}"
+          for url, rel_path in pairs:
+              print(f"Downloading {url} -> {rel_path}")
+              req = urllib.request.Request(url, headers={"User-Agent": "mihomo-ci"})
+              with urllib.request.urlopen(req, timeout=30) as resp:
+                  assert resp.status == 200, f"HTTP {resp.status} for {url}"
+                  data = resp.read()
+                  assert len(data) > 0, f"Empty file for {url}"
+                  Path(rel_path).write_bytes(data)
+          print(f"Verified {len(pairs)} remote .mrs rule-sets.")
+          EOF
+
+      - name: Validate config.yaml with Mihomo
+        run: /tmp/mihomo-bin/mihomo -d . -t -f config.yaml
+
+      - name: Validate default_config.yaml with mock subscription
+        run: |
+          mkdir -p /tmp/mock-sub
+          cat > /tmp/mock-sub/sub.yaml <<'EOF'
+          proxies:
+            - { name: "🇺🇸 Los Angeles 01", type: ss, server: 1.2.3.4, port: 443, cipher: aes-128-gcm, password: test }
+            - { name: "HKT 家宽 01", type: ss, server: 1.2.3.5, port: 443, cipher: aes-128-gcm, password: test }
+            - { name: "Tokyo IIJ 01", type: ss, server: 1.2.3.6, port: 443, cipher: aes-128-gcm, password: test }
+            - { name: "Hinet 01", type: ss, server: 1.2.3.7, port: 443, cipher: aes-128-gcm, password: test }
+            - { name: "新加坡 01", type: ss, server: 1.2.3.8, port: 443, cipher: aes-128-gcm, password: test }
+            - { name: "德国 01", type: ss, server: 1.2.3.9, port: 443, cipher: aes-128-gcm, password: test }
+            - { name: "剩余流量：100GB", type: ss, server: 1.2.3.10, port: 443, cipher: aes-128-gcm, password: test }
+          EOF
+          python3 -m http.server 18080 --bind 127.0.0.1 --directory /tmp/mock-sub &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID || true" EXIT
+          sleep 1
+          python3 - <<'EOF'
+          from pathlib import Path
+          content = Path("default_config.yaml").read_text(encoding="utf-8")
+          assert "在此填入订阅链接" in content
+          content = content.replace("在此填入订阅链接", "http://127.0.0.1:18080/sub.yaml", 1)
+          Path("/tmp/test_default_config.yaml").write_text(content, encoding="utf-8")
+          EOF
+          /tmp/mihomo-bin/mihomo -d . -t -f /tmp/test_default_config.yaml
