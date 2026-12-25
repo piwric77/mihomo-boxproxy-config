@@ -69,7 +69,6 @@ def render_config(mode: str) -> str:
     interval: 300
     timeout: 5000
     tolerance: 150
-    lazy: true
     empty-fallback: REJECT"""
 
         proxy_providers_block = ""
@@ -99,7 +98,6 @@ def render_config(mode: str) -> str:
     interval: 300
     timeout: 5000
     tolerance: 150
-    lazy: true
     empty-fallback: REJECT"""
 
         proxy_providers_block = """
@@ -117,7 +115,6 @@ proxy-providers:
       expected-status: 204
       interval: 300
       timeout: 5000
-      lazy: true
 """
 
         other_exclude_inner = "|".join(REGION_FILTERS.values())
@@ -164,17 +161,7 @@ mixed-port: 7890
 redir-port: 9797
 tproxy-port: 9898
 allow-lan: true
-bind-address: '*'
-lan-allowed-ips:
-  - 127.0.0.0/8
-  - 10.0.0.0/8
-  - 100.64.0.0/10
-  - 172.16.0.0/12
-  - 192.168.0.0/16
-  - ::1/128
-  - fc00::/7
-  - fe80::/10
-mode: rule
+lan-allowed-ips: [127.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 172.16.0.0/12, 192.168.0.0/16, '::1/128', 'fc00::/7', 'fe80::/10']
 log-level: warning
 ipv6: true
 tcp-concurrent: true
@@ -189,68 +176,33 @@ profile:
   store-selected: true
   store-fake-ip: true
 
-tun:
-  enable: false
-
 sniffer:
   enable: true
   force-dns-mapping: true
   parse-pure-ip: true
-  override-destination: true
   sniff:
-    HTTP:
-      ports: [80, 8080-8880]
-    TLS:
-      ports: [443, 8443]
-    QUIC:
-      ports: [443, 8443]
-  skip-domain:
-    - '+.lan'
-    - '+.local'
-    - 'Mijia Cloud'
-    - '+.push.apple.com'
+    HTTP: {{ ports: [80, 8080-8880] }}
+    TLS: {{ ports: [443, 8443] }}
+    QUIC: {{ ports: [443, 8443] }}
+  skip-domain: ['+.lan', '+.local', 'Mijia Cloud', '+.push.apple.com']
 
 dns:
   enable: true
   cache-algorithm: arc
-  prefer-h3: false
-  respect-rules: false
   listen: '[::]:1053'
   ipv6: true
   enhanced-mode: fake-ip
   # 未配置 fake-ip-range6：入站 Fake-IP 仅下发 IPv4（避免部分 BoxProxy ip6tables 绕过 fc00::/7），出站仍支持 IPv6
-  fake-ip-range: 198.18.0.1/16
   fake-ip-filter:
-    - '+.lan'
-    - '+.local'
-    - '+.arpa'
-    - '+.home.arpa'
-    - 'localhost'
-    - '+.mshome.net'
-    - '+.ntp.org'
-    - '+.pool.ntp.org'
-    - 'time.*.com'
-    - 'time.*.gov'
-    - 'time.*.apple.com'
-    - 'ntp.*.com'
-    - '+.msftconnecttest.com'
-    - '+.msftncsi.com'
-    - 'captive.apple.com'
+    - 'rule-set:local_domain'
+    - 'rule-set:direct_dns_domain'
     - 'connectivitycheck.gstatic.com'
-    - 'connectivitycheck.platform.hicloud.com'
-    - '+.stun.*.*'
-    - '+.stun.*.*.*'
-    - '+.stun.*.*.*.*'
-  default-nameserver:
-    - 223.5.5.5
-    - 1.12.12.12
+  default-nameserver: [223.5.5.5, 1.12.12.12]
   proxy-server-nameserver: *cn_dns
   direct-nameserver: *cn_dns
   nameserver-policy:
-    '+.lan,+.local,+.arpa,+.home.arpa,+.mshome.net':
-      - system
-    '+.ntp.org,+.pool.ntp.org,time.*.com,time.*.gov,time.*.apple.com,ntp.*.com,+.msftconnecttest.com,+.msftncsi.com,captive.apple.com,connectivitycheck.platform.hicloud.com,+.stun.*.*,+.stun.*.*.*,+.stun.*.*.*.*': *cn_dns
-    'rule-set:apple_cn_domain,cn_domain': *cn_dns
+    'rule-set:local_domain': [system]
+    'rule-set:direct_dns_domain,apple_cn_domain,cn_domain': *cn_dns
   nameserver:
     - 'https://1.1.1.1/dns-query#国外代理'
     - 'https://8.8.8.8/dns-query#国外代理'
@@ -356,6 +308,27 @@ proxy-groups:
     filter: *filter_sg
 
 rule-providers:
+  local_domain:
+    type: inline
+    behavior: domain
+    payload: ['+.lan', '+.local', '+.arpa', '+.home.arpa', '+.mshome.net', 'localhost']
+  direct_dns_domain:
+    type: inline
+    behavior: domain
+    payload:
+      - '+.ntp.org'
+      - '+.pool.ntp.org'
+      - 'time.*.com'
+      - 'time.*.gov'
+      - 'time.*.apple.com'
+      - 'ntp.*.com'
+      - '+.msftconnecttest.com'
+      - '+.msftncsi.com'
+      - 'captive.apple.com'
+      - 'connectivitycheck.platform.hicloud.com'
+      - '+.stun.*.*'
+      - '+.stun.*.*.*'
+      - '+.stun.*.*.*.*'
   fcm_domain:
     type: inline
     behavior: domain
@@ -419,9 +392,8 @@ rule-providers:
 rules:
   - DST-PORT,53,DNS_Hijack
   - DST-PORT,853,REJECT
-  - DOMAIN-SUFFIX,lan,DIRECT
-  - DOMAIN-SUFFIX,local,DIRECT
-  - DOMAIN,localhost,DIRECT
+  - RULE-SET,local_domain,DIRECT
+  - RULE-SET,direct_dns_domain,DIRECT
   - IP-CIDR,0.0.0.0/8,DIRECT,no-resolve
   - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
   - IP-CIDR,100.64.0.0/10,DIRECT,no-resolve
