@@ -37,7 +37,7 @@ https://raw.githubusercontent.com/piwric77/mihomo-boxproxy-config/main/default_c
 - 美、港、日、台、新支持手动和自动选线（300s / 150ms / `lazy: true` / 校验 `204`）。
 - Apple（`apple-cn`）默认直连，AI 默认走美国，FCM 默认跟 Google；AI / Telegram / FCM 可直接选单节点。
 - 去广告用秋风“仅广告”规则，默认 `REJECT`，误杀切 `PASS`。
-- DNS 用 `fake-ip` + DoH，局域网与 NTP / STUN / 连通性检测走直连；入站 Fake-IP 仅下发 IPv4，出站正常支持 IPv6。
+- DNS 用 `fake-ip` + DoH，局域网与 NTP / STUN / 连通性检测走直连；YAML 不写死 IPv6 开关，是否启用完全交由 BoxProxy 控制。
 
 ## 延迟测试
 

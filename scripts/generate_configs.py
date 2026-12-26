@@ -163,7 +163,6 @@ tproxy-port: 9898
 allow-lan: true
 lan-allowed-ips: [127.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 172.16.0.0/12, 192.168.0.0/16, '::1/128', 'fc00::/7', 'fe80::/10']
 log-level: warning
-ipv6: true
 tcp-concurrent: true
 unified-delay: true
 keep-alive-idle: 15
@@ -190,9 +189,8 @@ dns:
   enable: true
   cache-algorithm: arc
   listen: '[::]:1053'
-  ipv6: true
   enhanced-mode: fake-ip
-  # 未配置 fake-ip-range6：入站 Fake-IP 仅下发 IPv4（避免部分 BoxProxy ip6tables 绕过 fc00::/7），出站仍支持 IPv6
+  # IPv6 开关交由 BoxProxy 核心配置同步控制；不设 fake-ip-range6 以避免部分 ip6tables 绕过 fc00::/7
   fake-ip-filter:
     - 'rule-set:local_domain'
     - 'rule-set:direct_dns_domain'
