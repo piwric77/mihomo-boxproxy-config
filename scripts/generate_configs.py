@@ -76,13 +76,6 @@ def render_config(mode: str) -> str:
         other_exclude_inner = "|".join(
             [EXCLUDE_INFO_INNER, *REGION_FILTERS.values()]
         )
-        other_group = f"""  - name: '其他节点'
-    icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/World_Map.png'
-    type: select
-    include-all: true
-    exclude-type: 'dns'
-    exclude-filter: {wrap_regex(other_exclude_inner)}
-    empty-fallback: REJECT"""
     else:
         select_base = """  select_base: &select_base
     type: select
@@ -118,7 +111,8 @@ proxy-providers:
 """
 
         other_exclude_inner = "|".join(REGION_FILTERS.values())
-        other_group = f"""  - name: '其他节点'
+
+    other_group = f"""  - name: '其他节点'
     icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/World_Map.png'
     <<: *select_base
     exclude-filter: {wrap_regex(other_exclude_inner)}
@@ -215,6 +209,11 @@ proxy-groups:
     type: select
     proxies: ['自动选择', '美国', '香港', '日本', '台湾', '新加坡', '其他节点', '手动选择']
 
+  - name: '漏网之鱼'
+    icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Final.png'
+    type: select
+    proxies: ['国外代理', 'DIRECT', '自动选择', '美国', '香港', '日本', '台湾', '新加坡', '其他节点', '手动选择']
+
   - name: 'Apple'
     icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Apple.png'
     type: select
@@ -225,25 +224,25 @@ proxy-groups:
     type: select
     proxies: ['国外代理', '自动选择', '美国', '香港', '日本', '台湾', '新加坡', '其他节点', '手动选择']
 
-  - name: 'FCM'
-    icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Google.png'
-    <<: *select_base
-    proxies: ['Google', '国外代理', 'DIRECT', '美国', '香港', '日本', '台湾', '新加坡']
-
   - name: 'AI'
     icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/ChatGPT.png'
-    <<: *select_base
-    proxies: ['美国', '日本', '新加坡', '台湾', '国外代理', '香港']
+    type: select
+    proxies: ['美国', '日本', '新加坡', '台湾', '国外代理', '香港', '其他节点', '手动选择']
 
   - name: 'Telegram'
     icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Telegram.png'
-    <<: *select_base
-    proxies: ['国外代理', '美国', '日本', '新加坡', '台湾', '香港']
+    type: select
+    proxies: ['国外代理', '自动选择', '美国', '日本', '新加坡', '台湾', '香港', '其他节点', '手动选择']
 
   - name: '去广告'
     icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/AdBlack.png'
     type: select
     proxies: [REJECT, REJECT-DROP, PASS]
+
+  - name: '手动选择'
+    icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Static.png'
+    <<: *select_base
+    empty-fallback: REJECT
 
   - name: '美国'
     icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/United_States.png'
@@ -275,11 +274,6 @@ proxy-groups:
     proxies: ['新加坡-自动选择']
     filter: *filter_sg
 
-  - name: '手动选择'
-    icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Static.png'
-    <<: *select_base
-    empty-fallback: REJECT
-
 {other_group}
 
   - name: '自动选择'
@@ -309,7 +303,7 @@ rule-providers:
   local_domain:
     type: inline
     behavior: domain
-    payload: ['+.lan', '+.local', '+.arpa', '+.home.arpa', '+.mshome.net', 'localhost']
+    payload: ['+.lan', '+.local', '+.arpa', '+.home.arpa', '+.mshome.net', '+.3gppnetwork.org', 'localhost']
   direct_dns_domain:
     type: inline
     behavior: domain
@@ -327,29 +321,10 @@ rule-providers:
       - '+.stun.*.*'
       - '+.stun.*.*.*'
       - '+.stun.*.*.*.*'
-  fcm_domain:
+  private_ip:
     type: inline
-    behavior: domain
-    payload:
-      - 'mtalk.google.com'
-      - 'mtalk4.google.com'
-      - 'mtalk-staging.google.com'
-      - 'mtalk-dev.google.com'
-      - 'alt1-mtalk.google.com'
-      - 'alt2-mtalk.google.com'
-      - 'alt3-mtalk.google.com'
-      - 'alt4-mtalk.google.com'
-      - 'alt5-mtalk.google.com'
-      - 'alt6-mtalk.google.com'
-      - 'alt7-mtalk.google.com'
-      - 'alt8-mtalk.google.com'
-      - 'android.apis.google.com'
-      - 'device-provisioning.googleapis.com'
-      - 'firebaseinstallations.googleapis.com'
-      - 'fcm.googleapis.com'
-      - 'fcmregistrations.googleapis.com'
-      - 'iid.googleapis.com'
-      - 'android.clients.google.com'
+    behavior: ipcidr
+    payload: ['0.0.0.0/8', '10.0.0.0/8', '100.64.0.0/10', '127.0.0.0/8', '169.254.0.0/16', '172.16.0.0/12', '192.168.0.0/16', '224.0.0.0/4', '240.0.0.0/4', '::1/128', 'fc00::/7', 'fe80::/10', 'ff00::/8']
   awa_ads:
     <<: *mrs_domain
     url: 'https://raw.githubusercontent.com/TG-Twilight/AWAvenue-Ads-Rule/main/Filters/AWAvenue-Ads-Rule-Clash-Only.Ads.mrs'
@@ -392,20 +367,8 @@ rules:
   - DST-PORT,853,REJECT
   - RULE-SET,local_domain,DIRECT
   - RULE-SET,direct_dns_domain,DIRECT
-  - IP-CIDR,0.0.0.0/8,DIRECT,no-resolve
-  - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
-  - IP-CIDR,100.64.0.0/10,DIRECT,no-resolve
-  - IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
-  - IP-CIDR,169.254.0.0/16,DIRECT,no-resolve
-  - IP-CIDR,172.16.0.0/12,DIRECT,no-resolve
-  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
-  - IP-CIDR,224.0.0.0/4,DIRECT,no-resolve
-  - IP-CIDR6,::1/128,DIRECT,no-resolve
-  - IP-CIDR6,fc00::/7,DIRECT,no-resolve
-  - IP-CIDR6,fe80::/10,DIRECT,no-resolve
-  - IP-CIDR6,ff00::/8,DIRECT,no-resolve
+  - RULE-SET,private_ip,DIRECT,no-resolve
   - RULE-SET,awa_ads,去广告
-  - RULE-SET,fcm_domain,FCM
   - RULE-SET,apple_cn_domain,Apple
   - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,google_domain)),REJECT
   - RULE-SET,ai_domain,AI
@@ -415,7 +378,7 @@ rules:
   - RULE-SET,cn_domain,DIRECT
   - RULE-SET,geolocation_not_cn,国外代理
   - RULE-SET,cn_ip,DIRECT
-  - MATCH,国外代理
+  - MATCH,漏网之鱼
 """
 
 

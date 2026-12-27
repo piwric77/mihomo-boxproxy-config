@@ -1,6 +1,6 @@
 # Mihomo for BoxProxy
 
-自用的 BoxProxy / Mihomo 配置：国内外分流、IPv4/IPv6、热点共享、地区自动选择、AI / Google / Apple / Telegram / FCM 独立分流，以及秋风去广告。
+自用的 BoxProxy / Mihomo 配置：国内外分流、IPv4/IPv6、热点共享、地区自动选择、AI / Google（含 FCM）/ Apple / Telegram / 漏网之鱼独立分流，以及秋风去广告。
 
 ## 配置文件
 
@@ -25,7 +25,7 @@ https://raw.githubusercontent.com/piwric77/mihomo-boxproxy-config/main/default_c
 
 ## 使用
 
-1. 在 BoxProxy 导入对应配置，选择 **Mihomo + TProxy**，打开核心配置同步、TCP/UDP 和 DNS 接管（有 IPv6 环境再开 IPv6）。
+1. 在 BoxProxy 导入对应配置，选择 **Mihomo + TUN / TProxy**，打开核心配置同步、TCP/UDP 和 DNS 接管（有 IPv6 环境再开 IPv6）。
 2. Android 系统“私人 DNS”请设为**关闭**或**自动**，配置会拦 853 端口，指定主机名会断网。
 3. 更新订阅和规则后，在策略组里按需选出口。
 
@@ -33,11 +33,12 @@ https://raw.githubusercontent.com/piwric77/mihomo-boxproxy-config/main/default_c
 
 ## 说明
 
-- 远程规则全部用 `.mrs`，国内直连、国外走代理，未收录的小众域名按国内 IP 兜底。
+- 远程规则全部用 `.mrs`，国内直连、国外走代理，未收录的小众域名按国内 IP 兜底，其余走 `漏网之鱼`（默认跟随 `国外代理`，可随时切直连）。
 - 美、港、日、台、新支持手动和自动选线（300s / 150ms / `lazy: true` / 校验 `204`）。
-- Apple（`apple-cn`）默认直连，AI 默认走美国，FCM 默认跟 Google；AI / Telegram / FCM 可直接选单节点。
+- 各分流策略组只提供地区/自动/手动选择等分组选项，不在每个组里重复平铺单节点；需要指定单个节点时在 `手动选择` 或对应地区组内选即可。
+- Apple（`apple-cn`）默认直连，AI 默认走美国，FCM 并入 `Google`。
 - 去广告用秋风“仅广告”规则，默认 `REJECT`，误杀切 `PASS`。
-- DNS 用 `fake-ip` + DoH，局域网与 NTP / STUN / 连通性检测走直连；YAML 不写死 IPv6 开关，是否启用完全交由 BoxProxy 控制。
+- DNS 用 `fake-ip` + DoH，局域网、运营商 `3gppnetwork.org` 与 NTP / STUN / 连通性检测走直连；YAML 不写死 IPv6 开关，是否启用完全交由 BoxProxy 控制。
 
 ## 延迟测试
 
