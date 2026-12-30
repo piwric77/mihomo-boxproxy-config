@@ -209,10 +209,10 @@ proxy-groups:
     type: select
     proxies: ['自动选择', '美国', '香港', '日本', '台湾', '新加坡', '其他节点', '手动选择']
 
-  - name: '漏网之鱼'
-    icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Final.png'
-    type: select
-    proxies: ['国外代理', 'DIRECT', '自动选择', '美国', '香港', '日本', '台湾', '新加坡', '其他节点', '手动选择']
+  - name: '手动选择'
+    icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Static.png'
+    <<: *select_base
+    empty-fallback: REJECT
 
   - name: 'Apple'
     icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Apple.png'
@@ -234,15 +234,15 @@ proxy-groups:
     type: select
     proxies: ['国外代理', '自动选择', '美国', '日本', '新加坡', '台湾', '香港', '其他节点', '手动选择']
 
+  - name: '漏网之鱼'
+    icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Final.png'
+    type: select
+    proxies: ['国外代理', 'DIRECT', '自动选择', '美国', '香港', '日本', '台湾', '新加坡', '其他节点', '手动选择']
+
   - name: '去广告'
     icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/AdBlack.png'
     type: select
     proxies: [REJECT, REJECT-DROP, PASS]
-
-  - name: '手动选择'
-    icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Static.png'
-    <<: *select_base
-    empty-fallback: REJECT
 
   - name: '美国'
     icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/United_States.png'
